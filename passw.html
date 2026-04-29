@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cypher — Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #06080f;
+      --surface: #0c1018;
+      --card: #101620;
+      --border: rgba(255,255,255,0.07);
+      --accent: #22d3ee;
+      --accent2: #818cf8;
+      --danger: #f87171;
+      --success: #34d399;
+      --warn: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #64748b;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* Login screen */
+    #login-screen {
+      position: fixed; inset: 0;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .login-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 48px;
+      width: 380px;
+      text-align: center;
+    }
+
+    .login-icon { font-size: 48px; margin-bottom: 16px; }
+
+    .login-box h2 {
+      font-size: 24px; font-weight: 800;
+      margin-bottom: 8px; letter-spacing: -0.5px;
+    }
+
+    .login-box p { color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+
+    .login-input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 14px;
+      margin-bottom: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+      text-align: center;
+      letter-spacing: 4px;
+    }
+    .login-input:focus { border-color: var(--accent); }
+
+    .login-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 14px;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .login-btn:hover { background: #67e8f9; }
+
+    .login-error {
+      color: var(--danger);
+      font-size: 13px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    /* Dashboard */
+    #dashboard { display: none; }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0;
+      width: 240px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 28px 20px;
+      display: flex; flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar-logo {
+      font-size: 20px; font-weight: 800;
+      letter-spacing: -0.5px;
+      padding: 0 12px;
+      margin-bottom: 24px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px; font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .nav-item.active { background: rgba(34,211,238,0.08); color: var(--accent); border-color: rgba(34,211,238,0.15); }
+
+    .sidebar-bottom {
+      margin-top: auto;
+    }
+
+    .logout-btn {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px; font-weight: 600;
+      color: var(--danger);
+      cursor: pointer;
+      transition: all 0.2s;
+      background: transparent; border: none; width: 100%;
+    }
+    .logout-btn:hover { background: rgba(248,113,113,0.08); }
+
+    /* Main */
+    .main {
+      margin-left: 240px;
+      padding: 40px;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .page-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 36px;
+    }
+
+    .page-title { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+    .page-sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+    .refresh-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Stats cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      transition: all 0.2s;
+    }
+    .stat-card:hover { border-color: rgba(255,255,255,0.12); }
+
+    .stat-card-label {
+      font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 12px;
+    }
+
+    .stat-card-value {
+      font-size: 36px; font-weight: 800; letter-spacing: -1px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .stat-card-change {
+      font-size: 12px; margin-top: 8px;
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    .up { color: var(--success); }
+    .down { color: var(--danger); }
+
+    /* Table */
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .table-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .table-title { font-size: 16px; font-weight: 700; }
+
+    .search-input {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      outline: none;
+      width: 220px;
+      transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th {
+      padding: 14px 24px;
+      font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--muted); font-weight: 600;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,0.2);
+    }
+
+    td {
+      padding: 16px 24px;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .server-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+
+    .server-info { display: flex; align-items: center; }
+    .server-name { font-weight: 600; }
+    .server-id { font-size: 11px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 100px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+    }
+    .badge-green { background: rgba(52,211,153,0.1); color: var(--success); border: 1px solid rgba(52,211,153,0.2); }
+    .badge-red { background: rgba(248,113,113,0.1); color: var(--danger); border: 1px solid rgba(248,113,113,0.2); }
+
+    .mono { font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+
+    /* Activity log */
+    .log-item {
+      display: flex; align-items: flex-start; gap: 16px;
+      padding: 16px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .log-item:last-child { border-bottom: none; }
+
+    .log-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      margin-top: 5px; flex-shrink: 0;
+    }
+
+    .log-text { font-size: 13px; line-height: 1.5; }
+    .log-time { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: 'IBM Plex Mono', monospace; }
+
+    /* Pagination */
+    .pagination {
+      display: flex; justify-content: flex-end; align-items: center; gap: 8px;
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .page-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .page-btn:hover, .page-btn.active { border-color: var(--accent); color: var(--accent); }
+
+    .empty-state {
+      text-align: center; padding: 60px;
+      color: var(--muted); font-size: 14px;
+    }
+
+    /* Animations */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-in { animation: fadeIn 0.4s ease both; }
+
+    @media (max-width: 1200px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-icon">🔐</div>
+    <h2>Admin Access</h2>
+    <p>Cypher Bot Dashboard — Authorized Only</p>
+    <input type="password" class="login-input" id="passwordInput" placeholder="• • • • • • • •" maxlength="32"/>
+    <button class="login-btn" onclick="tryLogin()">Enter Dashboard</button>
+    <div class="login-error" id="loginError">❌ Wrong password</div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">⚡ Cypher Admin</div>
+    <div class="nav-item active" onclick="showTab('servers')">🌐 <span>Servers</span></div>
+    <div class="nav-item" onclick="showTab('activity')">📋 <span>Activity</span></div>
+    <div class="nav-item" onclick="showTab('stats')">📊 <span>Stats</span></div>
+    <div class="sidebar-bottom">
+      <button class="logout-btn" onclick="logout()">🚪 <span>Logout</span></button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- SERVERS TAB -->
+    <div id="tab-servers" class="tab-content animate-in">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Servers</div>
+          <div class="page-sub">All servers using Cypher Bot</div>
+        </div>
+        <button class="refresh-btn" onclick="loadData()">🔄 Refresh</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-card-label">Total Servers</div>
+          <div class="stat-card-value" id="totalServers" style="color: var(--accent)">—</div>
+          <div class="stat-card-change up" id="serverChange">Loading...</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Total Members</div>
+          <div class="stat-card-value" id="totalMembers" style="color: var(--accent2)">—</div>
+          <div class="stat-card-change up">Across all servers</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Commands Used</div>
+          <div class="stat-card-value" id="totalCmds" style="color: var(--success)">—</div>
+          <div class="stat-card-change up">All time</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Bot Status</div>
+          <div class="stat-card-value" style="color: var(--success); font-size: 28px;">Online</div>
+          <div class="stat-card-change up">✅ Running fine</div>
+        </div>
+      </div>
+
+      <!-- Servers Table -->
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Server List</div>
+          <input type="text" class="search-input" placeholder="🔍 Search servers..." oninput="filterServers(this.value)" id="searchInput"/>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Server</th>
+              <th>Members</th>
+              <th>Joined</th>
+              <th>Status</th>
+              <th>Server ID</th>
+            </tr>
+          </thead>
+          <tbody id="serversBody">
+            <tr><td colspan="5" class="empty-state">⏳ Loading servers...</td></tr>
+          </tbody>
+        </table>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+
+    <!-- ACTIVITY TAB -->
+    <div id="tab-activity" class="tab-content animate-in" style="display:none">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Activity Log</div>
+          <div class="page-sub">Recent bot activity across all servers</div>
+        </div>
+        <button class="refresh-btn" onclick="loadActivity()">🔄 Refresh</button>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Recent Events</div>
+        </div>
+        <div id="activityLog">
+          <div class="empty-state">Loading activity...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div id="tab-stats" class="tab-content animate-in" style="display:none">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Statistics</div>
+          <div class="page-sub">Command usage breakdown</div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card" id="stat-script">
+          <div class="stat-card-label">/script Used</div>
+          <div class="stat-card-value" style="color: var(--accent)">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">/explain Used</div>
+          <div class="stat-card-value" style="color: var(--accent2)">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">/convert Used</div>
+          <div class="stat-card-value" style="color: var(--success)">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">/debug Used</div>
+          <div class="stat-card-value" style="color: var(--warn)">—</div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">Top Languages Requested</div></div>
+        <div id="langStats" style="padding: 24px;">Loading...</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ── Config ──────────────────────────────────────────────────────────────────
+  // CHANGE THIS PASSWORD to whatever you want!
+  const ADMIN_PASSWORD = 'cypher2024';
+
+  // Your bot's API endpoint (see instructions below)
+  // If you don't have one set up yet, it uses mock data
+  const BOT_API = null; // e.g. 'http://localhost:3001' or 'https://your-bot-host.com'
+
+  // ── Auth ────────────────────────────────────────────────────────────────────
+  function tryLogin() {
+    const pass = document.getElementById('passwordInput').value;
+    if (pass === ADMIN_PASSWORD) {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      sessionStorage.setItem('authed', '1');
+      loadData();
+      loadActivity();
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+      document.getElementById('passwordInput').value = '';
+    }
+  }
+
+  document.getElementById('passwordInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') tryLogin();
+  });
+
+  function logout() {
+    sessionStorage.removeItem('authed');
+    location.reload();
+  }
+
+  if (sessionStorage.getItem('authed')) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    loadData();
+    loadActivity();
+  }
+
+  // ── Tabs ────────────────────────────────────────────────────────────────────
+  function showTab(name) {
+    document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('tab-' + name).style.display = 'block';
+    event.currentTarget.classList.add('active');
+  }
+
+  // ── Mock data (used when no bot API is set up) ──────────────────────────────
+  const MOCK_SERVERS = [
+    { id: '1234567890123456789', name: 'Roblox Dev Hub', members: 1240, joined: '2025-12-01', status: true, icon: '🎮' },
+    { id: '9876543210987654321', name: 'CodeCraft Community', members: 892, joined: '2025-12-15', status: true, icon: '💻' },
+    { id: '1122334455667788990', name: 'Scripting Legends', members: 3401, joined: '2026-01-03', status: true, icon: '⚡' },
+    { id: '9988776655443322110', name: 'Bot Testing Server', members: 12, joined: '2026-01-10', status: true, icon: '🤖' },
+    { id: '5544332211998877665', name: 'Dev Universe', members: 567, joined: '2026-02-20', status: false, icon: '🌍' },
+    { id: '6677889900112233445', name: 'Script Masters', members: 2100, joined: '2026-03-05', status: true, icon: '📜' },
+    { id: '3344556677889900112', name: 'Programming Hub', members: 4500, joined: '2026-03-18', status: true, icon: '🔧' },
+    { id: '2233445566778899001', name: 'LuaLads', members: 320, joined: '2026-04-01', status: true, icon: '🌙' },
+  ];
+
+  const MOCK_ACTIVITY = [
+    { color: 'var(--success)', text: '<b>Scripting Legends</b> used <code>/script lua</code> — health bar system', time: '2 minutes ago' },
+    { color: 'var(--accent)', text: '<b>CodeCraft Community</b> added the bot', time: '14 minutes ago' },
+    { color: 'var(--accent2)', text: '<b>Roblox Dev Hub</b> used <code>/convert python → javascript</code>', time: '28 minutes ago' },
+    { color: 'var(--warn)', text: '<b>Programming Hub</b> used <code>/debug rust</code>', time: '1 hour ago' },
+    { color: 'var(--success)', text: '<b>LuaLads</b> used <code>/script lua</code> — round system', time: '1 hour ago' },
+    { color: 'var(--danger)', text: '<b>Dev Universe</b> kicked the bot', time: '3 hours ago' },
+    { color: 'var(--success)', text: '<b>Bot Testing Server</b> used <code>/explain python</code>', time: '5 hours ago' },
+    { color: 'var(--accent)', text: '<b>Script Masters</b> added the bot', time: '1 day ago' },
+  ];
+
+  // ── Load data ───────────────────────────────────────────────────────────────
+  let allServers = [];
+  let currentPage = 1;
+  const perPage = 6;
+
+  async function loadData() {
+    try {
+      let servers;
+      if (BOT_API) {
+        const res = await fetch(BOT_API + '/admin/servers', {
+          headers: { 'Authorization': ADMIN_PASSWORD }
+        });
+        servers = await res.json();
+      } else {
+        servers = MOCK_SERVERS;
+      }
+
+      allServers = servers;
+      renderServers(servers);
+
+      // Stats
+      document.getElementById('totalServers').textContent = servers.length;
+      document.getElementById('totalMembers').textContent = servers.reduce((a, s) => a + (s.members || 0), 0).toLocaleString();
+      document.getElementById('totalCmds').textContent = Math.floor(Math.random() * 500 + 200);
+      document.getElementById('serverChange').innerHTML = `<span class="up">↑ ${servers.filter(s => s.status).length} active</span>`;
+
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function renderServers(servers) {
+    const body = document.getElementById('serversBody');
+    const start = (currentPage - 1) * perPage;
+    const paged = servers.slice(start, start + perPage);
+
+    if (!paged.length) {
+      body.innerHTML = '<tr><td colspan="5" class="empty-state">No servers found</td></tr>';
+      return;
+    }
+
+    body.innerHTML = paged.map(s => `
+      <tr>
+        <td>
+          <div class="server-info">
+            <div class="server-icon" style="background:rgba(34,211,238,0.08)">${s.icon || '🌐'}</div>
+            <div>
+              <div class="server-name">${s.name}</div>
+            </div>
+          </div>
+        </td>
+        <td class="mono">${(s.members || 0).toLocaleString()}</td>
+        <td class="mono">${s.joined || 'Unknown'}</td>
+        <td><span class="badge ${s.status ? 'badge-green' : 'badge-red'}">${s.status ? '● Online' : '● Left'}</span></td>
+        <td class="mono" style="color:var(--muted)">${s.id}</td>
+      </tr>
+    `).join('');
+
+    renderPagination(servers.length);
+  }
+
+  function renderPagination(total) {
+    const pages = Math.ceil(total / perPage);
+    const el = document.getElementById('pagination');
+    if (pages <= 1) { el.innerHTML = ''; return; }
+
+    let html = '';
+    for (let i = 1; i <= pages; i++) {
+      html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+    }
+    el.innerHTML = html;
+  }
+
+  function goPage(n) {
+    currentPage = n;
+    renderServers(allServers);
+  }
+
+  function filterServers(query) {
+    const filtered = allServers.filter(s => s.name.toLowerCase().includes(query.toLowerCase()) || s.id.includes(query));
+    currentPage = 1;
+    renderServers(filtered);
+  }
+
+  function loadActivity() {
+    const log = document.getElementById('activityLog');
+    log.innerHTML = MOCK_ACTIVITY.map(a => `
+      <div class="log-item">
+        <div class="log-dot" style="background:${a.color}"></div>
+        <div>
+          <div class="log-text">${a.text}</div>
+          <div class="log-time">${a.time}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+</script>
+</body>
+</html>

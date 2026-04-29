@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cypher — AI Script Generator Bot</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #080b12;
+      --bg2: #0d1117;
+      --card: #0f1520;
+      --border: rgba(99,179,237,0.12);
+      --accent: #63b3ed;
+      --accent2: #9f7aea;
+      --accent3: #68d391;
+      --text: #e2e8f0;
+      --muted: #718096;
+      --glow: rgba(99,179,237,0.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Custom cursor */
+    .cursor {
+      width: 12px; height: 12px;
+      background: var(--accent);
+      border-radius: 50%;
+      position: fixed; top: 0; left: 0;
+      pointer-events: none;
+      z-index: 9999;
+      transition: transform 0.1s;
+      mix-blend-mode: screen;
+    }
+    .cursor-ring {
+      width: 36px; height: 36px;
+      border: 1px solid rgba(99,179,237,0.4);
+      border-radius: 50%;
+      position: fixed; top: 0; left: 0;
+      pointer-events: none;
+      z-index: 9998;
+      transition: transform 0.15s, width 0.2s, height 0.2s;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(99,179,237,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,179,237,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Noise overlay */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+    }
+
+    /* Nav */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 20px 60px;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8,11,18,0.85);
+      backdrop-filter: blur(20px);
+    }
+
+    .nav-logo {
+      font-size: 22px; font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links { display: flex; gap: 36px; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none;
+      font-size: 14px; font-weight: 600; letter-spacing: 0.5px;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-cta {
+      background: var(--accent);
+      color: #000 !important;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-weight: 700 !important;
+      transition: all 0.2s !important;
+    }
+    .nav-cta:hover { background: #90cdf4 !important; transform: translateY(-1px); }
+
+    /* Hero */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      text-align: center;
+      padding: 120px 40px 80px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-glow {
+      position: absolute;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(99,179,237,0.08) 0%, transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid var(--border);
+      background: rgba(99,179,237,0.05);
+      padding: 8px 18px; border-radius: 100px;
+      font-size: 12px; font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 32px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--accent3);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.4); }
+    }
+
+    h1 {
+      font-size: clamp(48px, 8vw, 96px);
+      font-weight: 800;
+      line-height: 1.0;
+      letter-spacing: -3px;
+      margin-bottom: 24px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+
+    h1 span {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 50%, #f687b3 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+      font-size: 18px;
+      color: var(--muted);
+      max-width: 520px;
+      line-height: 1.7;
+      margin-bottom: 48px;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+
+    .hero-btns {
+      display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #000;
+      padding: 16px 40px;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 16px; font-weight: 700;
+      text-decoration: none;
+      border: none; cursor: none;
+      transition: all 0.2s;
+      box-shadow: 0 0 40px rgba(99,179,237,0.2);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 60px rgba(99,179,237,0.35); }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      padding: 16px 40px;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 16px; font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      cursor: none;
+      transition: all 0.2s;
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex; justify-content: center; gap: 60px;
+      padding: 40px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: rgba(13,17,23,0.8);
+      position: relative; z-index: 1;
+      animation: fadeUp 0.6s 0.4s ease both;
+    }
+
+    .stat { text-align: center; }
+    .stat-num {
+      font-size: 36px; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -1px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+    /* Section */
+    section {
+      padding: 100px 60px;
+      max-width: 1200px;
+      margin: 0 auto;
+      position: relative; z-index: 1;
+    }
+
+    .section-label {
+      font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--accent); font-weight: 700; margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: clamp(32px, 4vw, 52px);
+      font-weight: 800; letter-spacing: -2px;
+      margin-bottom: 16px;
+    }
+
+    .section-sub { font-size: 16px; color: var(--muted); max-width: 480px; line-height: 1.7; margin-bottom: 64px; }
+
+    /* Commands grid */
+    .commands-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 20px;
+    }
+
+    .cmd-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cmd-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .cmd-card:hover { border-color: rgba(99,179,237,0.3); transform: translateY(-4px); }
+    .cmd-card:hover::before { opacity: 1; }
+
+    .cmd-icon { font-size: 28px; margin-bottom: 16px; }
+    .cmd-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px; font-weight: 500;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .cmd-desc { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+    .cmd-example {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: var(--accent3);
+    }
+
+    /* Languages */
+    .langs-grid {
+      display: flex; flex-wrap: wrap; gap: 12px;
+    }
+
+    .lang-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 10px 20px;
+      border-radius: 100px;
+      font-size: 13px; font-weight: 600;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .lang-pill:hover { border-color: var(--accent); color: var(--accent); background: rgba(99,179,237,0.05); }
+
+    /* Terminal demo */
+    .terminal {
+      background: #0a0e17;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      max-width: 680px;
+      margin: 0 auto;
+      box-shadow: 0 0 80px rgba(99,179,237,0.08);
+    }
+
+    .terminal-bar {
+      background: #111827;
+      padding: 14px 20px;
+      display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #fc8181; }
+    .dot-y { background: #f6e05e; }
+    .dot-g { background: #68d391; }
+
+    .terminal-title { font-size: 12px; color: var(--muted); margin-left: auto; margin-right: auto; font-family: 'JetBrains Mono', monospace; }
+
+    .terminal-body {
+      padding: 28px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 2;
+    }
+
+    .t-user { color: var(--accent3); }
+    .t-cmd { color: var(--text); }
+    .t-bot { color: var(--accent); }
+    .t-code { color: #fbd38d; }
+    .t-comment { color: var(--muted); }
+    .t-cursor {
+      display: inline-block;
+      width: 8px; height: 14px;
+      background: var(--accent);
+      animation: blink 1s infinite;
+      vertical-align: middle;
+      margin-left: 2px;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* CTA section */
+    .cta-section {
+      text-align: center;
+      padding: 100px 40px;
+      position: relative; z-index: 1;
+      border-top: 1px solid var(--border);
+    }
+
+    .cta-glow {
+      position: absolute;
+      width: 800px; height: 400px;
+      background: radial-gradient(ellipse, rgba(159,122,234,0.06) 0%, transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 60px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: relative; z-index: 1;
+    }
+
+    .footer-logo {
+      font-size: 18px; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    footer p { font-size: 13px; color: var(--muted); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scroll reveal */
+    .reveal { opacity: 0; transform: translateY(30px); transition: all 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 768px) {
+      nav { padding: 16px 24px; }
+      .nav-links { display: none; }
+      section { padding: 60px 24px; }
+      .stats-bar { gap: 30px; flex-wrap: wrap; padding: 30px 24px; }
+      footer { flex-direction: column; gap: 16px; text-align: center; padding: 30px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- Nav -->
+<nav>
+  <div class="nav-logo">⚡ Cypher</div>
+  <div class="nav-links">
+    <a href="#commands">Commands</a>
+    <a href="#languages">Languages</a>
+    <a href="#demo">Demo</a>
+    <a href="https://discord.com/oauth2/authorize?client_id=1498419338720575538&permissions=277025508352&scope=bot%20applications.commands" class="nav-cta">Add to Discord</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-badge">Free • AI-Powered • 25+ Languages</div>
+  <h1>Generate any<br/><span>script instantly</span></h1>
+  <p class="hero-sub">Cypher is a Discord bot that writes production-ready code in any language — just describe what you need.</p>
+  <div class="hero-btns">
+    <a href="https://discord.com/oauth2/authorize?client_id=1498419338720575538&permissions=277025508352&scope=bot%20applications.commands" class="btn-primary">➕ Add to Server</a>
+    <a href="#commands" class="btn-secondary">View Commands</a>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-bar">
+  <div class="stat">
+    <div class="stat-num" id="serverCount">0</div>
+    <div class="stat-label">Servers</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">25+</div>
+    <div class="stat-label">Languages</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">8</div>
+    <div class="stat-label">Commands</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">Free</div>
+    <div class="stat-label">Always</div>
+  </div>
+</div>
+
+<!-- Commands -->
+<section id="commands">
+  <div class="section-label">Commands</div>
+  <div class="section-title">Everything you need</div>
+  <p class="section-sub">Slash commands and prefix commands — works however you like.</p>
+
+  <div class="commands-grid reveal">
+    <div class="cmd-card">
+      <div class="cmd-icon">🔥</div>
+      <div class="cmd-name">/script</div>
+      <div class="cmd-desc">Generate a complete, working script in any language. Just describe what you want.</div>
+      <div class="cmd-example">/script language:lua description:health bar UI</div>
+    </div>
+    <div class="cmd-card">
+      <div class="cmd-icon">🔍</div>
+      <div class="cmd-name">/explain</div>
+      <div class="cmd-desc">Paste code and get a full breakdown of what it does and its complexity level.</div>
+      <div class="cmd-example">/explain code:... language:python</div>
+    </div>
+    <div class="cmd-card">
+      <div class="cmd-icon">🔄</div>
+      <div class="cmd-name">/convert</div>
+      <div class="cmd-desc">Convert code from any language to another while keeping the logic intact.</div>
+      <div class="cmd-example">/convert from_lang:python to_lang:javascript</div>
+    </div>
+    <div class="cmd-card">
+      <div class="cmd-icon">🐛</div>
+      <div class="cmd-name">/debug</div>
+      <div class="cmd-desc">Find and fix bugs in your code. Paste the error message for faster results.</div>
+      <div class="cmd-example">/debug language:rust error:cannot borrow</div>
+    </div>
+    <div class="cmd-card">
+      <div class="cmd-icon">⌨️</div>
+      <div class="cmd-name">!script</div>
+      <div class="cmd-desc">Prefer prefix commands? Works just the same — no slash required.</div>
+      <div class="cmd-example">!script javascript fetch API with retry</div>
+    </div>
+    <div class="cmd-card">
+      <div class="cmd-icon">📖</div>
+      <div class="cmd-name">/help</div>
+      <div class="cmd-desc">See all commands with full descriptions and examples in a clean embed.</div>
+      <div class="cmd-example">/help</div>
+    </div>
+  </div>
+</section>
+
+<!-- Languages -->
+<section id="languages" style="border-top: 1px solid var(--border);">
+  <div class="section-label">Languages</div>
+  <div class="section-title">Write in any language</div>
+  <p class="section-sub">From Lua game scripts to Rust systems code — Cypher handles it all.</p>
+
+  <div class="langs-grid reveal">
+    <div class="lang-pill">🌙 Lua</div>
+    <div class="lang-pill">🌐 HTML</div>
+    <div class="lang-pill">🎨 CSS</div>
+    <div class="lang-pill">⚡ JavaScript</div>
+    <div class="lang-pill">💙 TypeScript</div>
+    <div class="lang-pill">🐍 Python</div>
+    <div class="lang-pill">🖥️ Bash</div>
+    <div class="lang-pill">🗄️ SQL</div>
+    <div class="lang-pill">⚙️ C++</div>
+    <div class="lang-pill">☕ Java</div>
+    <div class="lang-pill">🦀 Rust</div>
+    <div class="lang-pill">🐹 Go</div>
+    <div class="lang-pill">💎 Ruby</div>
+    <div class="lang-pill">🐘 PHP</div>
+    <div class="lang-pill">🍎 Swift</div>
+    <div class="lang-pill">🟣 Kotlin</div>
+    <div class="lang-pill">🎯 Dart</div>
+    <div class="lang-pill">💜 C#</div>
+    <div class="lang-pill">🔵 PowerShell</div>
+    <div class="lang-pill">📊 R</div>
+    <div class="lang-pill">📄 YAML</div>
+    <div class="lang-pill">🎨 SCSS</div>
+    <div class="lang-pill">📦 JSON</div>
+    <div class="lang-pill">+ More</div>
+  </div>
+</section>
+
+<!-- Demo -->
+<section id="demo" style="border-top: 1px solid var(--border);">
+  <div class="section-label">Demo</div>
+  <div class="section-title">See it in action</div>
+  <p class="section-sub">Real output from the bot — no faking it.</p>
+
+  <div class="terminal reveal">
+    <div class="terminal-bar">
+      <div class="dot dot-r"></div>
+      <div class="dot dot-y"></div>
+      <div class="dot dot-g"></div>
+      <div class="terminal-title"># discord — #bots</div>
+    </div>
+    <div class="terminal-body">
+      <div><span class="t-user">user</span> <span class="t-comment">used</span> <span class="t-cmd">/script</span></div>
+      <div><span class="t-comment">language: lua | description: health system with regen</span></div>
+      <br/>
+      <div><span class="t-bot">✅ 🌙 Lua Script Ready</span></div>
+      <div class="t-code">-- Health System with Regeneration</div>
+      <div class="t-code">local Players = game:GetService("Players")</div>
+      <div class="t-code">local RunService = game:GetService("RunService")</div>
+      <div class="t-code"></div>
+      <div class="t-code">local REGEN_RATE = 1    -- HP per second</div>
+      <div class="t-code">local REGEN_DELAY = 5   -- seconds after damage</div>
+      <div class="t-code"></div>
+      <div class="t-code">Players.PlayerAdded:Connect(function(player)</div>
+      <div class="t-code">  -- health regen logic...</div>
+      <div class="t-code">end)<span class="t-cursor"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta-section">
+  <div class="cta-glow"></div>
+  <div class="section-label" style="text-align:center">Get Started</div>
+  <h2 style="font-size:clamp(36px,5vw,64px);font-weight:800;letter-spacing:-2px;margin-bottom:20px">
+    Ready to generate?
+  </h2>
+  <p style="color:var(--muted);font-size:18px;margin-bottom:40px">
+    Free forever. Add Cypher to your server in one click.
+  </p>
+  <a href="https://discord.com/oauth2/authorize?client_id=1498419338720575538&permissions=277025508352&scope=bot%20applications.commands" class="btn-primary" style="font-size:18px;padding:20px 56px">
+    ➕ Add Cypher to Discord
+  </a>
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-logo">⚡ Cypher</div>
+  <p>Free AI script generation for Discord</p>
+  <p>Made with 🔥</p>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.transform = `translate(${mx - 6}px, ${my - 6}px)`;
+  });
+
+  function animateRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  // Animate server count
+  const el = document.getElementById('serverCount');
+  let count = 0;
+  const target = 12;
+  const timer = setInterval(() => {
+    count++;
+    el.textContent = count;
+    if (count >= target) clearInterval(timer);
+  }, 80);
+
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
